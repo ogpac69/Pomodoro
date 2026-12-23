@@ -1,18 +1,2165 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="FocusFlow - A beautiful, distraction-free Pomodoro timer for maximum productivity" />
-    <meta name="theme-color" content="#1a1a2e" />
-    <title>FocusFlow - Pomodoro Timer</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%23e94560'/><path d='M50 20v30l20 12' stroke='white' stroke-width='6' stroke-linecap='round' fill='none'/></svg>" />
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="./src/main.tsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pomodoro</title>
+  <meta name="theme-color" content="#0f1012" id="metaThemeColor" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <style>
+    :root {
+      --bg: #0f1012;
+      --surface: #16171b;
+      --surface-2: #1c1e23;
+      --surface-3: #23262c;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hi: rgba(255, 255, 255, 0.16);
+      --inset-hi: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      --text: #f1f2f4;
+      --text-2: #9ba1ad;
+      --text-3: #666c78;
+      --focus: #e05252;
+      --short: #3aa17e;
+      --long: #6c87e6;
+      --active: var(--focus);
+      --danger: #e05252;
+      --shadow: 0 28px 64px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.04);
+      --radius: 20px;
+      --radius-sm: 10px;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    html[data-theme="night-red"] {
+      --bg: #0a0404;
+      --surface: #130707;
+      --surface-2: #1a0a0a;
+      --surface-3: #240f0f;
+      --border: rgba(214, 92, 84, 0.14);
+      --border-hi: rgba(214, 92, 84, 0.28);
+      --inset-hi: inset 0 1px 0 rgba(255, 160, 150, 0.05);
+      --text: #ecc0bb;
+      --text-2: #b37771;
+      --text-3: #784844;
+      --focus: #c9443d;
+      --short: #b86f2c;
+      --long: #9c3b36;
+      --danger: #d14c45;
+    }
+
+    html[data-theme="ocean"] {
+      --bg: #0b1014;
+      --surface: #11181f;
+      --surface-2: #172029;
+      --surface-3: #1e2a35;
+      --border: rgba(125, 200, 210, 0.1);
+      --border-hi: rgba(125, 200, 210, 0.22);
+      --text: #e6eff2;
+      --text-2: #8aa2ad;
+      --text-3: #576d78;
+      --focus: #3fa3b0;
+      --short: #49b392;
+      --long: #5c89d6;
+    }
+
+    html[data-theme="forest"] {
+      --bg: #0c100e;
+      --surface: #121814;
+      --surface-2: #18201b;
+      --surface-3: #1f2a23;
+      --border: rgba(155, 198, 165, 0.1);
+      --border-hi: rgba(155, 198, 165, 0.2);
+      --text: #eaf0ec;
+      --text-2: #8fa395;
+      --text-3: #5a6d60;
+      --focus: #58a673;
+      --short: #9ab34d;
+      --long: #4d9e8a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      line-height: 1.4;
+    }
+
+    /* Subtle studio grain-free radial vignette */
+    body {
+      background-image: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.025), transparent 55%);
+    }
+    html[data-theme="night-red"] body {
+      background-image: radial-gradient(circle at 50% 0%, rgba(180, 40, 35, 0.08), transparent 58%);
+    }
+
+    .shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 14px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow), var(--inset-hi);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: max-width 0.22s ease;
+    }
+
+    .app.compact {
+      max-width: 288px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .brand-mark {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--active);
+      transition: background 0.2s ease;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-2);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+    .icon-btn:hover {
+      background: var(--surface-3);
+      color: var(--text);
+    }
+    .icon-btn.active {
+      background: var(--surface-3);
+      color: var(--active);
+      border-color: var(--border);
+    }
+
+    /* Segmented Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 2px;
+      padding: 10px 16px 0;
+    }
+
+    .tab-btn {
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--text-3);
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 8px 4px 10px;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text-2); }
+    .tab-btn.active {
+      color: var(--text);
+      border-bottom-color: var(--active);
+      font-weight: 600;
+    }
+
+    .tab-divider {
+      height: 1px;
+      background: var(--border);
+    }
+
+    .app.compact .tabs,
+    .app.compact .tab-divider,
+    .app.compact .phase-seg,
+    .app.compact .active-task-bar,
+    .app.compact .app-footer {
+      display: none !important;
+    }
+
+    /* Panels */
+    .panel {
+      display: none;
+      padding: 20px 20px 18px;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .panel.active { display: flex; }
+
+    /* Phase Segmented Control */
+    .phase-seg {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+    }
+
+    .phase-pill {
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: var(--text-2);
+      background: transparent;
+      border: none;
+      border-radius: 7px;
+      padding: 6px 6px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .phase-pill:hover { color: var(--text); }
+    .phase-pill.active {
+      background: var(--surface-3);
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.35), var(--inset-hi);
+    }
+
+    /* Precision Chronograph Dial */
+    .ring-wrap {
+      position: relative;
+      width: 244px;
+      height: 244px;
+      margin: 4px auto;
+      display: grid;
+      place-items: center;
+      transition: width 0.22s ease, height 0.22s ease;
+    }
+    .app.compact .ring-wrap {
+      width: 196px;
+      height: 196px;
+    }
+
+    .ring-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .ring-track {
+      fill: none;
+      stroke: var(--surface-3);
+      stroke-width: 5;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: var(--active);
+      stroke-width: 5;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.35s linear, stroke 0.2s ease;
+    }
+
+    .dial-ticks {
+      stroke: var(--text-3);
+      opacity: 0.35;
+      stroke-width: 1.2;
+      stroke-linecap: round;
+    }
+
+    .ring-center {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .phase-label {
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--active);
+    }
+
+    .time-readout {
+      font-size: 3.35rem;
+      font-weight: 600;
+      letter-spacing: -0.035em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      color: var(--text);
+    }
+    .app.compact .time-readout { font-size: 2.45rem; }
+
+    .session-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .s-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--surface-3);
+      border: 1px solid var(--border-hi);
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .s-dot.done {
+      background: var(--active);
+      border-color: var(--active);
+    }
+    .s-dot.current {
+      border-color: var(--active);
+      background: transparent;
+    }
+
+    .session-label {
+      font-size: 0.72rem;
+      color: var(--text-3);
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .strict-badge {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      margin-top: 4px;
+      font-size: 0.66rem;
+      font-weight: 600;
+      color: var(--danger);
+      background: rgba(224, 82, 82, 0.1);
+      border: 1px solid rgba(224, 82, 82, 0.28);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .strict-badge.show { display: inline-flex; }
+
+    /* Controls */
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 2px;
+    }
+
+    .ctrl-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-2);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+    .ctrl-btn:hover:not(:disabled) {
+      background: var(--surface-3);
+      color: var(--text);
+      border-color: var(--border-hi);
+    }
+    .ctrl-btn:disabled {
+      opacity: 0.28;
+      cursor: not-allowed;
+    }
+
+    .play-btn {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: none;
+      background: var(--active);
+      color: #ffffff;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: transform 0.14s ease, filter 0.14s ease, background 0.2s ease;
+    }
+    html[data-theme="night-red"] .play-btn { color: #190707; }
+    .play-btn:hover:not(:disabled) {
+      transform: scale(1.04);
+      filter: brightness(1.08);
+    }
+    .play-btn:active:not(:disabled) { transform: scale(0.98); }
+    .play-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .active-task-bar {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.78rem;
+    }
+    .active-task-bar .task-name {
+      color: var(--text);
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    /* Compact Ambient Noise Strip */
+    .noise-strip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .noise-strip-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .noise-strip-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-3);
+    }
+    .noise-live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-3);
+      transition: background 0.2s ease;
+    }
+    .noise-live-dot.on {
+      background: var(--short);
+    }
+    .noise-pills {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 3px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+    .noise-pill {
+      font-family: inherit;
+      font-size: 0.69rem;
+      font-weight: 500;
+      color: var(--text-2);
+      background: transparent;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 2px;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .noise-pill:hover { color: var(--text); }
+    .noise-pill.active {
+      background: var(--surface-3);
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.35), var(--inset-hi);
+    }
+    .noise-sliders {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 14px;
+    }
+    .noise-mini-ctrl {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .noise-mini-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      color: var(--text-3);
+      font-variant-numeric: tabular-nums;
+    }
+    .app.compact .noise-strip {
+      display: none !important;
+    }
+
+    .active-task-bar .task-meta {
+      color: var(--text-3);
+      font-size: 0.72rem;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Inputs & Buttons */
+    input[type="text"],
+    input[type="number"],
+    select {
+      font-family: inherit;
+      font-size: 0.8rem;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus {
+      border-color: var(--border-hi);
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 550;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .btn:hover {
+      background: var(--surface-3);
+      border-color: var(--border-hi);
+    }
+    .btn-accent {
+      background: var(--active);
+      color: #fff;
+      border-color: transparent;
+    }
+    html[data-theme="night-red"] .btn-accent { color: #190707; }
+    .btn-accent:hover { filter: brightness(1.08); }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 0.72rem;
+      border-radius: 7px;
+    }
+
+    /* Tasks */
+    .task-form {
+      display: flex;
+      gap: 7px;
+    }
+    .task-form input[type="text"] { flex: 1; }
+    .task-form input[type="number"] { width: 54px; text-align: center; }
+
+    .filter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--text-3);
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 290px;
+      overflow-y: auto;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .task-item:hover { border-color: var(--border-hi); }
+    .task-item.selected {
+      border-color: var(--active);
+      background: var(--surface-3);
+    }
+    .task-item.done .t-title {
+      text-decoration: line-through;
+      color: var(--text-3);
+    }
+
+    .task-check {
+      width: 17px;
+      height: 17px;
+      border-radius: 5px;
+      border: 1.5px solid var(--border-hi);
+      background: transparent;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      flex-shrink: 0;
+      cursor: pointer;
+      font-size: 0.7rem;
+    }
+    .task-item.done .task-check {
+      background: var(--short);
+      border-color: var(--short);
+    }
+
+    .t-body { flex: 1; min-width: 0; }
+    .t-title {
+      font-size: 0.82rem;
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .t-pomo {
+      font-size: 0.7rem;
+      color: var(--text-3);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .empty-state {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-3);
+      padding: 28px 10px;
+    }
+
+    /* Config / Settings */
+    .section-label {
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-3);
+      margin-bottom: -8px;
+    }
+
+    .cfg-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .cfg-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+    }
+    .cfg-head label { color: var(--text-2); font-weight: 500; }
+    .cfg-head .val { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text); }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--text);
+      border: 2px solid var(--surface);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.45);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.12); }
+
+    .cfg-list {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--surface-2);
+    }
+
+    .cfg-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      font-size: 0.78rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .cfg-row:last-child { border-bottom: none; }
+    .cfg-row span.desc {
+      display: block;
+      font-size: 0.69rem;
+      color: var(--text-3);
+      margin-top: 1px;
+    }
+
+    .sound-test-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    /* Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 34px;
+      height: 19px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .switch input { display: none; }
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: var(--surface-3);
+      border: 1px solid var(--border-hi);
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+    .switch-track::after {
+      content: "";
+      position: absolute;
+      top: 2px; left: 2px;
+      width: 13px; height: 13px;
+      border-radius: 50%;
+      background: var(--text-2);
+      transition: transform 0.16s ease, background 0.16s ease;
+    }
+    .switch input:checked + .switch-track {
+      background: var(--active);
+      border-color: var(--active);
+    }
+    .switch input:checked + .switch-track::after {
+      transform: translateX(15px);
+      background: #ffffff;
+    }
+    html[data-theme="night-red"] .switch input:checked + .switch-track::after { background: #1a0808; }
+
+    /* Footer */
+    .app-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      font-size: 0.69rem;
+      color: var(--text-3);
+    }
+    kbd {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--text-2);
+      font-family: inherit;
+      font-size: 0.65rem;
+    }
+
+    /* Break Overlay */
+    .break-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(10, 10, 12, 0.94);
+      backdrop-filter: blur(12px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      text-align: center;
+      padding: 24px;
+    }
+    html[data-theme="night-red"] .break-overlay { background: rgba(10, 3, 3, 0.95); }
+    .break-overlay.open { display: flex; }
+    .break-overlay h2 {
+      font-size: 1.45rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .break-overlay .ov-time {
+      font-size: 4.5rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+    .break-overlay p {
+      font-size: 0.85rem;
+      color: var(--text-2);
+      max-width: 320px;
+    }
+
+    /* Install Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--surface);
+      border: 1px solid var(--border-hi);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-card h3 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .modal-card p {
+      font-size: 0.78rem;
+      color: var(--text-2);
+      line-height: 1.5;
+    }
+    .install-steps {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.76rem;
+      color: var(--text-2);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .install-steps strong { color: var(--text); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: var(--surface-3);
+      border: 1px solid var(--border-hi);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.18s ease;
+      z-index: 60;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <main class="app" id="appRoot">
+      <div class="topbar">
+        <div class="brand">
+          <span class="brand-mark"></span>
+          <span>Pomodoro</span>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn" id="btnInstallTop" title="Install as app (Android / Mobile)" aria-label="Install as app">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </button>
+          <button class="icon-btn" id="btnSoundToggle" title="Mute / Unmute alerts" aria-label="Toggle alert sound">
+            <svg id="soundIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          </button>
+          <button class="icon-btn" id="btnCompact" title="Compact mode" aria-label="Toggle compact mode">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <nav class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="timer" role="tab">Timer</button>
+        <button class="tab-btn" data-tab="tasks" role="tab">Tasks</button>
+        <button class="tab-btn" data-tab="config" role="tab">Config</button>
+        <button class="tab-btn" data-tab="settings" role="tab">Settings</button>
+      </nav>
+      <div class="tab-divider"></div>
+
+      <!-- TIMER TAB -->
+      <section class="panel active" id="panel-timer">
+        <div class="phase-seg" role="group" aria-label="Timer phase">
+          <button class="phase-pill active" data-phase="focus">Focus</button>
+          <button class="phase-pill" data-phase="short">Short Break</button>
+          <button class="phase-pill" data-phase="long">Long Break</button>
+        </div>
+
+        <div class="ring-wrap">
+          <svg class="ring-svg" viewBox="0 0 220 220">
+            <g id="dialTicks" class="dial-ticks"></g>
+            <circle class="ring-track" cx="110" cy="110" r="96" />
+            <circle class="ring-progress" id="ringProgress" cx="110" cy="110" r="96" />
+          </svg>
+          <div class="ring-center">
+            <span class="phase-label" id="phaseLabel">STAY FOCUS</span>
+            <span class="time-readout" id="timeReadout">25:00</span>
+            <div class="session-dots" id="sessionDots"></div>
+            <span class="session-label" id="sessionLabel">Round 1 of 4</span>
+            <span class="strict-badge" id="strictBadge">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              Strict
+            </span>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <button class="ctrl-btn" id="btnReset" title="Reset (R)" aria-label="Reset timer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+
+          <button class="play-btn" id="btnPlayPause" title="Start / Pause (Space)" aria-label="Start or pause timer">
+            <svg id="playIcon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"/></svg>
+          </button>
+
+          <button class="ctrl-btn" id="btnSkip" title="Skip phase (S)" aria-label="Skip phase">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+          </button>
+        </div>
+
+        <div class="active-task-bar">
+          <span class="task-name" id="activeTaskName">No active task</span>
+          <span class="task-meta" id="activeTaskMeta">0 today</span>
+        </div>
+
+        <div class="noise-strip">
+          <div class="noise-strip-top">
+            <span class="noise-strip-label">
+              <span class="noise-live-dot" id="noiseLiveDot"></span>
+              Ambient Noise
+            </span>
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.68rem;color:var(--text-3);cursor:pointer;" title="Automatically fade noise in/out with Focus timer">
+              <input type="checkbox" id="noiseSyncTimer" checked style="accent-color:var(--active);cursor:pointer;" />
+              Sync with timer
+            </label>
+          </div>
+
+          <div class="noise-pills" id="noisePills" role="group" aria-label="Ambient noise type">
+            <button type="button" class="noise-pill active" data-noise="off">Off</button>
+            <button type="button" class="noise-pill" data-noise="white">White</button>
+            <button type="button" class="noise-pill" data-noise="pink">Pink</button>
+            <button type="button" class="noise-pill" data-noise="velvet">Velvet</button>
+            <button type="button" class="noise-pill" data-noise="brown">Brown</button>
+          </div>
+
+          <div class="noise-sliders">
+            <div class="noise-mini-ctrl">
+              <div class="noise-mini-head">
+                <label for="noiseVol">Volume</label>
+                <span id="noiseVolVal">35%</span>
+              </div>
+              <input type="range" id="noiseVol" min="0" max="100" value="35" />
+            </div>
+            <div class="noise-mini-ctrl">
+              <div class="noise-mini-head">
+                <label for="noiseTone">Tone</label>
+                <span id="noiseToneVal">4.0 kHz</span>
+              </div>
+              <input type="range" id="noiseTone" min="0" max="1" step="0.005" value="0.72" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TASKS TAB -->
+      <section class="panel" id="panel-tasks">
+        <form class="task-form" id="taskForm">
+          <input type="text" id="taskInput" placeholder="Add a task..." maxlength="80" />
+          <input type="number" id="taskEst" min="1" max="20" value="1" title="Estimated sessions" aria-label="Estimated sessions" />
+          <button type="submit" class="btn btn-accent">Add</button>
+        </form>
+
+        <div class="filter-row">
+          <span id="taskSummary">0 open · 0 done</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-sm" id="btnToggleFilter">All</button>
+            <button type="button" class="btn btn-sm" id="btnClearDone">Clear Done</button>
+          </div>
+        </div>
+
+        <div class="task-list" id="taskList"></div>
+      </section>
+
+      <!-- CONFIG TAB -->
+      <section class="panel" id="panel-config">
+        <div class="section-label">Durations</div>
+        <div class="cfg-group">
+          <div class="cfg-head"><label for="cfgFocus">Focus</label><span class="val" id="cfgFocusVal">25 min</span></div>
+          <input type="range" id="cfgFocus" min="1" max="90" value="25" />
+        </div>
+
+        <div class="cfg-group">
+          <div class="cfg-head"><label for="cfgShort">Short Break</label><span class="val" id="cfgShortVal">5 min</span></div>
+          <input type="range" id="cfgShort" min="1" max="30" value="5" />
+        </div>
+
+        <div class="cfg-group">
+          <div class="cfg-head"><label for="cfgLong">Long Break</label><span class="val" id="cfgLongVal">15 min</span></div>
+          <input type="range" id="cfgLong" min="5" max="60" value="15" />
+        </div>
+
+        <div class="cfg-group">
+          <div class="cfg-head"><label for="cfgRounds">Rounds before Long Break</label><span class="val" id="cfgRoundsVal">4</span></div>
+          <input type="range" id="cfgRounds" min="2" max="10" value="4" />
+        </div>
+
+        <div class="section-label">Behavior</div>
+        <div class="cfg-list">
+          <div class="cfg-row">
+            <div>Auto-start next session<span class="desc">Begin breaks and focus rounds automatically</span></div>
+            <label class="switch"><input type="checkbox" id="cfgAutoStart" /><span class="switch-track"></span></label>
+          </div>
+          <div class="cfg-row">
+            <div>Strict Mode<span class="desc">Lock pause, skip, and reset while running</span></div>
+            <label class="switch"><input type="checkbox" id="cfgStrict" /><span class="switch-track"></span></label>
+          </div>
+          <div class="cfg-row">
+            <div>Notifications<span class="desc">Extra alerts 60s before break &amp; 30s before end</span></div>
+            <select id="cfgNotif">
+              <option value="none">None</option>
+              <option value="normal" selected>Normal</option>
+              <option value="extra">Extra</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS TAB -->
+      <section class="panel" id="panel-settings">
+        <div class="section-label">Appearance</div>
+        <div class="cfg-list">
+          <div class="cfg-row">
+            <div>Theme<span class="desc">Night Red minimizes blue light in dark rooms</span></div>
+            <select id="themeSelect">
+              <option value="dark">Studio Dark</option>
+              <option value="night-red">Night Red</option>
+              <option value="ocean">Deep Ocean</option>
+              <option value="forest">Forest Dusk</option>
+            </select>
+          </div>
+          <div class="cfg-row">
+            <div>Fullscreen Break Overlay<span class="desc">Show calm reminder screen during breaks</span></div>
+            <label class="switch"><input type="checkbox" id="setBreakOverlay" /><span class="switch-track"></span></label>
+          </div>
+        </div>
+
+        <div class="section-label">Event Sounds</div>
+        <div class="cfg-list">
+          <div class="cfg-row">
+            <div>Alert Sounds<span class="desc">Unique synthesized tone per event type</span></div>
+            <label class="switch"><input type="checkbox" id="setSound" checked /><span class="switch-track"></span></label>
+          </div>
+          <div class="cfg-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+            <div class="cfg-head"><label for="setAlertVol">Alert Volume</label><span class="val" id="setAlertVolVal">70%</span></div>
+            <input type="range" id="setAlertVol" min="10" max="100" value="70" />
+          </div>
+          <div class="cfg-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+            <div style="font-size:0.74rem;color:var(--text-2);">Preview sounds</div>
+            <div class="sound-test-row">
+              <button type="button" class="btn btn-sm" id="btnTestFocus">Focus</button>
+              <button type="button" class="btn btn-sm" id="btnTestShort">Short Break</button>
+              <button type="button" class="btn btn-sm" id="btnTestLong">Long Break</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-label">System</div>
+        <div class="cfg-list">
+          <div class="cfg-row">
+            <div>Desktop Notifications<span class="desc">Alerts when tab is in the background</span></div>
+            <button type="button" class="btn btn-sm" id="btnReqNotif">Enable</button>
+          </div>
+          <div class="cfg-row" id="rowInstallApp">
+            <div>Install as App<span class="desc" id="installRowDesc">Add to your Android home screen for full-screen use</span></div>
+            <button type="button" class="btn btn-sm" id="btnInstallSettings">Install</button>
+          </div>
+          <div class="cfg-row">
+            <div>Clear Data<span class="desc">Reset tasks and today's completed count</span></div>
+            <button type="button" class="btn btn-sm" id="btnResetAll" style="color:var(--danger);">Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="app-footer">
+        <span><kbd>Space</kbd> Play · <kbd>R</kbd> Reset · <kbd>S</kbd> Skip</span>
+        <span id="footerStats">0 done today</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Fullscreen Break Overlay -->
+  <div class="break-overlay" id="breakOverlay">
+    <span class="phase-label" style="color:var(--short);" id="ovPhase">SHORT BREAK</span>
+    <h2>Take a break</h2>
+    <div class="ov-time" id="ovTime">05:00</div>
+    <p>Step away from the screen, stretch, and rest your eyes.</p>
+    <div style="display:flex;gap:10px;margin-top:8px;">
+      <button class="btn" id="btnCloseOverlay">Dismiss</button>
+      <button class="btn btn-accent" id="btnOverlaySkip">Skip Break</button>
+    </div>
+  </div>
+
+  <!-- Install App Modal -->
+  <div class="modal-backdrop" id="installModal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3>Install Pomodoro as an App</h3>
+        <button type="button" class="icon-btn" id="btnCloseInstall" aria-label="Close">×</button>
+      </div>
+      <p>Use this timer full-screen without browser bars on your phone or tablet.</p>
+      <div class="install-steps">
+        <div><strong>Android (Chrome / Edge):</strong> Tap the <strong>⋮ menu</strong> at the top-right, then select <strong>Install app</strong> or <strong>Add to Home screen</strong>.</div>
+        <div><strong>iPhone / iPad (Safari):</strong> Tap <strong>Share</strong>, then select <strong>Add to Home Screen</strong>.</div>
+      </div>
+      <p style="font-size:0.71rem;color:var(--text-3);">Tip: Host this file on HTTPS (such as GitHub Pages) to enable one-tap installation on Android. A full offline service worker can also be added when hosting in a folder.</p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:2px;">
+        <button type="button" class="btn btn-accent" id="btnGotItInstall">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const STORE_KEY = "pomatez_studio_state_v2";
+      const CIRC = 2 * Math.PI * 96; // r = 96
+
+      const DEFAULT_CONFIG = {
+        focusMin: 25,
+        shortMin: 5,
+        longMin: 15,
+        rounds: 4,
+        autoStart: false,
+        strict: false,
+        notif: "normal",
+        sound: true,
+        alertVol: 70,
+        breakOverlay: false,
+        theme: "dark",
+        noiseType: "off",
+        noiseVol: 35,
+        noiseTone: 4000,
+        noiseSync: true
+      };
+
+      let appState = {
+        config: { ...DEFAULT_CONFIG },
+        tasks: [],
+        activeTaskId: null,
+        completedToday: 0,
+        todayKey: new Date().toISOString().slice(0, 10)
+      };
+
+      let phase = "focus";
+      let sessionIndex = 1;
+      let running = false;
+      let remainingSec = 25 * 60;
+      let totalPhaseSec = 25 * 60;
+      let endTimeMs = null;
+      let tickId = null;
+      let warn60Sent = false;
+      let warn30Sent = false;
+      let taskFilter = "all";
+      let compact = false;
+
+      const $ = (id) => document.getElementById(id);
+
+      // Draw crisp chronograph dial tick marks
+      function buildDialTicks() {
+        const g = $("dialTicks");
+        g.innerHTML = "";
+        for (let i = 0; i < 60; i++) {
+          const angle = (i / 60) * 2 * Math.PI;
+          const isMajor = i % 5 === 0;
+          const r1 = isMajor ? 83 : 86.5;
+          const r2 = 89.5;
+          const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          line.setAttribute("x1", (110 + Math.cos(angle) * r1).toFixed(2));
+          line.setAttribute("y1", (110 + Math.sin(angle) * r1).toFixed(2));
+          line.setAttribute("x2", (110 + Math.cos(angle) * r2).toFixed(2));
+          line.setAttribute("y2", (110 + Math.sin(angle) * r2).toFixed(2));
+          if (isMajor) line.setAttribute("stroke-width", "1.6");
+          g.appendChild(line);
+        }
+      }
+
+      // ---------- Persistence ----------
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            appState.config = { ...DEFAULT_CONFIG, ...(parsed.config || {}) };
+            appState.tasks = Array.isArray(parsed.tasks) ? parsed.tasks : [];
+            appState.activeTaskId = parsed.activeTaskId || null;
+            const today = new Date().toISOString().slice(0, 10);
+            if (parsed.todayKey === today) {
+              appState.completedToday = parsed.completedToday || 0;
+              appState.todayKey = today;
+            }
+          }
+        } catch {}
+      }
+
+      function saveState() {
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(appState)); } catch {}
+      }
+
+      // ---------- Toast & Notifications ----------
+      function showToast(msg) {
+        const el = $("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove("show"), 2300);
+      }
+
+      function sendNotification(title, body) {
+        if (appState.config.notif === "none") return;
+        showToast(`${title} — ${body}`);
+        if ("Notification" in window && Notification.permission === "granted") {
+          try { new Notification(title, { body }); } catch {}
+        }
+      }
+
+      // ---------- Distinct Event Sound Synthesizer ----------
+      let audioCtx = null;
+      function getAudioCtx() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        return audioCtx;
+      }
+
+      function playTone(ctx, { freq, start, attack = 0.015, decay = 0.6, gainPeak = 0.2, wave = "sine", filterHz = 2600 }) {
+        const osc = ctx.createOscillator();
+        const filt = ctx.createBiquadFilter();
+        const g = ctx.createGain();
+        osc.type = wave;
+        osc.frequency.setValueAtTime(freq, start);
+        filt.type = "lowpass";
+        filt.frequency.value = filterHz;
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.linearRampToValueAtTime(gainPeak, start + attack);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + attack + decay);
+        osc.connect(filt);
+        filt.connect(g);
+        g.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + attack + decay + 0.04);
+      }
+
+      function playEventSound(kind, force = false) {
+        if (!force && !appState.config.sound) return;
+        try {
+          const ctx = getAudioCtx();
+          const now = ctx.currentTime + 0.01;
+          const vol = (appState.config.alertVol / 100) * 0.24;
+
+          if (kind === "focus") {
+            // Crisp rising two-note chime (G4 -> D5) with subtle harmonic sparkle
+            playTone(ctx, { freq: 392.0, start: now, attack: 0.012, decay: 0.42, gainPeak: vol * 0.85, wave: "triangle", filterHz: 2400 });
+            playTone(ctx, { freq: 587.33, start: now + 0.13, attack: 0.012, decay: 0.68, gainPeak: vol * 0.95, wave: "sine", filterHz: 3200 });
+            playTone(ctx, { freq: 1174.66, start: now + 0.13, attack: 0.015, decay: 0.35, gainPeak: vol * 0.22, wave: "sine", filterHz: 3800 });
+          } else if (kind === "short") {
+            // Soft descending warm interval (E5 -> C5) for a gentle break cue
+            playTone(ctx, { freq: 659.25, start: now, attack: 0.02, decay: 0.55, gainPeak: vol * 0.8, wave: "sine", filterHz: 2000 });
+            playTone(ctx, { freq: 523.25, start: now + 0.16, attack: 0.02, decay: 0.85, gainPeak: vol * 0.78, wave: "sine", filterHz: 1800 });
+          } else if (kind === "long") {
+            // Deep resonant singing-bowl chord (C4 + G4 + D5 + subtle overtone)
+            playTone(ctx, { freq: 261.63, start: now, attack: 0.045, decay: 1.85, gainPeak: vol * 0.75, wave: "sine", filterHz: 1400 });
+            playTone(ctx, { freq: 392.0, start: now + 0.08, attack: 0.04, decay: 1.65, gainPeak: vol * 0.52, wave: "sine", filterHz: 1600 });
+            playTone(ctx, { freq: 523.25, start: now + 0.18, attack: 0.05, decay: 1.45, gainPeak: vol * 0.38, wave: "triangle", filterHz: 1800 });
+          } else if (kind === "warn") {
+            // Subtle muted ping for Extra 60s / 30s warnings
+            playTone(ctx, { freq: 880.0, start: now, attack: 0.01, decay: 0.22, gainPeak: vol * 0.42, wave: "sine", filterHz: 2200 });
+          }
+        } catch {}
+      }
+
+      // ---------- Simple Ambient Noise Engine (click-free) ----------
+      const NOISE_MIN_HZ = 200;
+      const NOISE_MAX_HZ = 18000;
+      const noiseNormToHz = (t) => NOISE_MIN_HZ * Math.pow(NOISE_MAX_HZ / NOISE_MIN_HZ, t);
+      const noiseHzToNorm = (hz) => Math.log(Math.max(NOISE_MIN_HZ, Math.min(NOISE_MAX_HZ, hz)) / NOISE_MIN_HZ) / Math.log(NOISE_MAX_HZ / NOISE_MIN_HZ);
+
+      let noiseBuffers = {};
+      let noiseNodes = null;
+      let noisePlaying = false;
+
+      function createNoiseBuffer(ctx, type, seconds = 6) {
+        const sr = ctx.sampleRate;
+        const len = Math.floor(sr * seconds);
+        const buf = ctx.createBuffer(2, len, sr);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = buf.getChannelData(ch);
+          if (type === "white") {
+            for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * 0.45;
+          } else if (type === "pink") {
+            let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+            for (let i = 0; i < len; i++) {
+              const w = Math.random() * 2 - 1;
+              b0 = 0.99886 * b0 + w * 0.0555179;
+              b1 = 0.99332 * b1 + w * 0.0750759;
+              b2 = 0.96900 * b2 + w * 0.1538520;
+              b3 = 0.86650 * b3 + w * 0.3104856;
+              b4 = 0.55000 * b4 + w * 0.5329522;
+              b5 = -0.7616 * b5 - w * 0.0168980;
+              data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.08;
+              b6 = w * 0.115926;
+            }
+          } else if (type === "velvet") {
+            const avgGrid = sr / 1800;
+            let idx = 0;
+            while (idx < len) {
+              const pos = Math.floor(idx + Math.random() * avgGrid);
+              if (pos < len) data[pos] = Math.random() < 0.5 ? 1 : -1;
+              idx += avgGrid;
+            }
+            let y1 = 0, y2 = 0;
+            for (let i = 0; i < len; i++) {
+              y1 = y1 * 0.965 + data[i] * 0.35;
+              y2 = y2 * 0.92 + y1 * 0.45;
+              data[i] = y2 * 1.55;
+            }
+          } else if (type === "brown") {
+            let last = 0;
+            for (let i = 0; i < len; i++) {
+              const w = Math.random() * 2 - 1;
+              last = (last + 0.02 * w) / 1.02;
+              data[i] = last * 2.2;
+            }
+          }
+          let peak = 0;
+          for (let i = 0; i < len; i++) { const a = Math.abs(data[i]); if (a > peak) peak = a; }
+          if (peak > 0.85) {
+            const sc = 0.8 / peak;
+            for (let i = 0; i < len; i++) data[i] *= sc;
+          }
+        }
+        return buf;
+      }
+
+      function noiseTargetGain() {
+        const v = (appState.config.noiseVol || 0) / 100;
+        return v * v * 0.85; // perceptual volume curve
+      }
+
+      function shouldNoisePlay() {
+        if (appState.config.noiseType === "off") return false;
+        if (!appState.config.noiseSync) return true;
+        return running && phase === "focus";
+      }
+
+      function startNoiseEngine() {
+        if (appState.config.noiseType === "off") return;
+        const ctx = getAudioCtx();
+        const type = appState.config.noiseType;
+        if (!noiseBuffers[type]) noiseBuffers[type] = createNoiseBuffer(ctx, type, 6);
+
+        if (noisePlaying && noiseNodes) {
+          // Crossfade cleanly if type changed
+          if (noiseNodes.type !== type) {
+            const now = ctx.currentTime;
+            const oldSrc = noiseNodes.src;
+            const nextSrc = ctx.createBufferSource();
+            nextSrc.buffer = noiseBuffers[type];
+            nextSrc.loop = true;
+            noiseNodes.gain.gain.cancelScheduledValues(now);
+            noiseNodes.gain.gain.setValueAtTime(Math.max(0.0001, noiseNodes.gain.gain.value), now);
+            noiseNodes.gain.gain.linearRampToValueAtTime(0.0001, now + 0.04);
+            nextSrc.connect(noiseNodes.filter);
+            nextSrc.start(now + 0.04);
+            noiseNodes.src = nextSrc;
+            noiseNodes.type = type;
+            setTimeout(() => { try { oldSrc.stop(); oldSrc.disconnect(); } catch {} }, 60);
+            noiseNodes.gain.gain.setValueAtTime(0.0001, now + 0.042);
+            noiseNodes.gain.gain.linearRampToValueAtTime(Math.max(0.0001, noiseTargetGain()), now + 0.14);
+          }
+          return;
+        }
+
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuffers[type];
+        src.loop = true;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = appState.config.noiseTone;
+        filter.Q.value = 0.707;
+
+        const gain = ctx.createGain();
+        // Initialize synchronously at near-zero before starting (prevents snare/pop transient)
+        gain.gain.value = 0.0001;
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+
+        const now = ctx.currentTime;
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(Math.max(0.0001, noiseTargetGain()), now + 0.14);
+        src.start(now);
+
+        noiseNodes = { src, filter, gain, type };
+        noisePlaying = true;
+        updateNoiseUI();
+      }
+
+      function stopNoiseEngine() {
+        if (!noisePlaying || !noiseNodes || !audioCtx) {
+          noisePlaying = false;
+          updateNoiseUI();
+          return;
+        }
+        const old = noiseNodes;
+        noiseNodes = null;
+        noisePlaying = false;
+        const now = audioCtx.currentTime;
+        try {
+          old.gain.gain.cancelScheduledValues(now);
+          old.gain.gain.setValueAtTime(Math.max(0.0001, old.gain.gain.value), now);
+          old.gain.gain.linearRampToValueAtTime(0.0001, now + 0.09);
+        } catch {}
+        setTimeout(() => {
+          try { old.src.stop(); old.src.disconnect(); old.filter.disconnect(); old.gain.disconnect(); } catch {}
+        }, 110);
+        updateNoiseUI();
+      }
+
+      function reconcileNoiseState() {
+        if (shouldNoisePlay()) startNoiseEngine();
+        else stopNoiseEngine();
+      }
+
+      function updateNoiseParams() {
+        if (!noiseNodes || !audioCtx || !noisePlaying) return;
+        const now = audioCtx.currentTime;
+        noiseNodes.gain.gain.setTargetAtTime(Math.max(0.0001, noiseTargetGain()), now, 0.04);
+        noiseNodes.filter.frequency.setTargetAtTime(appState.config.noiseTone, now, 0.04);
+      }
+
+      function formatToneHz(hz) {
+        return hz >= 1000 ? `${(hz / 1000).toFixed(hz >= 10000 ? 0 : 1)} kHz` : `${Math.round(hz)} Hz`;
+      }
+
+      function updateNoiseUI() {
+        document.querySelectorAll("#noisePills .noise-pill").forEach((b) => {
+          b.classList.toggle("active", b.dataset.noise === appState.config.noiseType);
+        });
+        $("noiseVol").value = appState.config.noiseVol;
+        $("noiseVolVal").textContent = `${appState.config.noiseVol}%`;
+        $("noiseTone").value = noiseHzToNorm(appState.config.noiseTone);
+        $("noiseToneVal").textContent = formatToneHz(appState.config.noiseTone);
+        $("noiseSyncTimer").checked = !!appState.config.noiseSync;
+        $("noiseLiveDot").classList.toggle("on", noisePlaying);
+      }
+
+      // ---------- Theme ----------
+      function applyTheme(theme) {
+        if (theme === "dark") document.documentElement.removeAttribute("data-theme");
+        else document.documentElement.setAttribute("data-theme", theme);
+        $("themeSelect").value = theme;
+        const themeColors = { dark: "#0f1012", "night-red": "#0a0404", ocean: "#0b1014", forest: "#0c100e" };
+        const meta = $("metaThemeColor");
+        if (meta) meta.setAttribute("content", themeColors[theme] || "#0f1012");
+      }
+
+      // ---------- Timer Logic ----------
+      function getPhaseSeconds(p) {
+        if (p === "short") return appState.config.shortMin * 60;
+        if (p === "long") return appState.config.longMin * 60;
+        return appState.config.focusMin * 60;
+      }
+
+      function getPhaseTitle(p) {
+        if (p === "short") return "SHORT BREAK";
+        if (p === "long") return "LONG BREAK";
+        return "STAY FOCUS";
+      }
+
+      function formatMMSS(sec) {
+        const s = Math.max(0, Math.ceil(sec));
+        return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+      }
+
+      function setPhase(nextPhase, resetClock = true) {
+        phase = nextPhase;
+        const colorVar = phase === "short" ? "var(--short)" : phase === "long" ? "var(--long)" : "var(--focus)";
+        document.documentElement.style.setProperty("--active", colorVar);
+
+        if (resetClock) {
+          totalPhaseSec = getPhaseSeconds(phase);
+          remainingSec = totalPhaseSec;
+          warn60Sent = false;
+          warn30Sent = false;
+        }
+        updateTimerUI();
+      }
+
+      function startTimer() {
+        if (running) return;
+        running = true;
+        endTimeMs = Date.now() + remainingSec * 1000;
+        clearInterval(tickId);
+        tickId = setInterval(tick, 200);
+        if (phase !== "focus" && appState.config.breakOverlay) {
+          $("breakOverlay").classList.add("open");
+        }
+        reconcileNoiseState();
+        updateTimerUI();
+      }
+
+      function pauseTimer() {
+        if (!running) return;
+        if (appState.config.strict) {
+          showToast("Strict Mode is active");
+          return;
+        }
+        running = false;
+        clearInterval(tickId);
+        remainingSec = Math.max(0, (endTimeMs - Date.now()) / 1000);
+        endTimeMs = null;
+        reconcileNoiseState();
+        updateTimerUI();
+      }
+
+      function togglePlayPause() {
+        if (running) pauseTimer();
+        else startTimer();
+      }
+
+      function resetTimer(force = false) {
+        if (running && appState.config.strict && !force) {
+          showToast("Strict Mode is active");
+          return;
+        }
+        running = false;
+        clearInterval(tickId);
+        endTimeMs = null;
+        totalPhaseSec = getPhaseSeconds(phase);
+        remainingSec = totalPhaseSec;
+        warn60Sent = false;
+        warn30Sent = false;
+        $("breakOverlay").classList.remove("open");
+        reconcileNoiseState();
+        updateTimerUI();
+      }
+
+      function advancePhase(completed = false) {
+        running = false;
+        clearInterval(tickId);
+        endTimeMs = null;
+
+        if (phase === "focus") {
+          if (completed) {
+            appState.completedToday++;
+            if (appState.activeTaskId) {
+              const t = appState.tasks.find((x) => x.id === appState.activeTaskId);
+              if (t) t.donePomos = (t.donePomos || 0) + 1;
+            }
+            saveState();
+            renderTasks();
+          }
+
+          if (sessionIndex >= appState.config.rounds) {
+            setPhase("long", true);
+            if (completed) {
+              playEventSound("long");
+              sendNotification("Long Break", "Full cycle complete. Take a longer rest.");
+            }
+          } else {
+            setPhase("short", true);
+            if (completed) {
+              playEventSound("short");
+              sendNotification("Short Break", "Step back for a few minutes.");
+            }
+          }
+          if (appState.config.breakOverlay && completed) {
+            $("breakOverlay").classList.add("open");
+          }
+        } else {
+          $("breakOverlay").classList.remove("open");
+          if (phase === "long") sessionIndex = 1;
+          else sessionIndex = Math.min(appState.config.rounds, sessionIndex + 1);
+          setPhase("focus", true);
+          if (completed) {
+            playEventSound("focus");
+            sendNotification("Focus", `Starting round ${sessionIndex} of ${appState.config.rounds}.`);
+          }
+        }
+
+        if (appState.config.autoStart && completed) startTimer();
+        else reconcileNoiseState();
+        updateTimerUI();
+      }
+
+      function skipPhase() {
+        if (running && appState.config.strict) {
+          showToast("Strict Mode is active");
+          return;
+        }
+        advancePhase(false);
+      }
+
+      function tick() {
+        if (!running || endTimeMs === null) return;
+        remainingSec = Math.max(0, (endTimeMs - Date.now()) / 1000);
+
+        if (appState.config.notif === "extra") {
+          if (phase === "focus" && !warn60Sent && remainingSec <= 60 && remainingSec > 55) {
+            warn60Sent = true;
+            playEventSound("warn");
+            sendNotification("1 minute remaining", "Break begins in 60 seconds.");
+          }
+          if (phase !== "focus" && !warn30Sent && remainingSec <= 30 && remainingSec > 25) {
+            warn30Sent = true;
+            playEventSound("warn");
+            sendNotification("30 seconds remaining", "Focus resumes soon.");
+          }
+        }
+
+        if (remainingSec <= 0) {
+          advancePhase(true);
+          return;
+        }
+        updateTimerUI();
+      }
+
+      function renderSessionDots() {
+        const wrap = $("sessionDots");
+        wrap.innerHTML = "";
+        for (let i = 1; i <= appState.config.rounds; i++) {
+          const d = document.createElement("span");
+          d.className = "s-dot" + (i < sessionIndex ? " done" : i === sessionIndex ? " current" : "");
+          wrap.appendChild(d);
+        }
+      }
+
+      function updateTimerUI() {
+        const formatted = formatMMSS(remainingSec);
+        $("timeReadout").textContent = formatted;
+        $("ovTime").textContent = formatted;
+        $("phaseLabel").textContent = getPhaseTitle(phase);
+        $("ovPhase").textContent = getPhaseTitle(phase);
+        $("sessionLabel").textContent = `Round ${sessionIndex} of ${appState.config.rounds}`;
+        $("footerStats").textContent = `${appState.completedToday} done today`;
+        renderSessionDots();
+
+        document.title = running ? `${formatted} — ${getPhaseTitle(phase)}` : "Pomodoro";
+
+        const ratio = totalPhaseSec > 0 ? remainingSec / totalPhaseSec : 1;
+        const ring = $("ringProgress");
+        ring.style.strokeDasharray = `${CIRC}`;
+        ring.style.strokeDashoffset = `${CIRC * (1 - Math.max(0, Math.min(1, ratio)))}`;
+
+        document.querySelectorAll(".phase-pill").forEach((b) => {
+          b.classList.toggle("active", b.dataset.phase === phase);
+        });
+
+        $("playIcon").innerHTML = running
+          ? `<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>`
+          : `<polygon points="7 4 20 12 7 20 7 4"/>`;
+
+        const locked = running && appState.config.strict;
+        $("strictBadge").classList.toggle("show", locked);
+        $("btnReset").disabled = locked;
+        $("btnSkip").disabled = locked;
+        $("btnPlayPause").disabled = locked;
+
+        const active = appState.tasks.find((t) => t.id === appState.activeTaskId);
+        $("activeTaskName").textContent = active ? active.title : "No active task";
+        $("activeTaskMeta").textContent = active
+          ? `${active.donePomos || 0}/${active.est || 1} done`
+          : `${appState.completedToday} today`;
+      }
+
+      // ---------- Tasks ----------
+      function renderTasks() {
+        const list = $("taskList");
+        list.innerHTML = "";
+        const openCount = appState.tasks.filter((t) => !t.done).length;
+        const doneCount = appState.tasks.length - openCount;
+        $("taskSummary").textContent = `${openCount} open · ${doneCount} done`;
+
+        const visible = appState.tasks.filter((t) => {
+          if (taskFilter === "open") return !t.done;
+          if (taskFilter === "done") return t.done;
+          return true;
+        });
+
+        if (visible.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = appState.tasks.length === 0
+            ? "No tasks yet. Add something to focus on."
+            : "No tasks in this view.";
+          list.appendChild(empty);
+          updateTimerUI();
+          return;
+        }
+
+        visible.forEach((t) => {
+          const row = document.createElement("div");
+          row.className = "task-item" + (t.done ? " done" : "") + (t.id === appState.activeTaskId ? " selected" : "");
+
+          const chk = document.createElement("button");
+          chk.type = "button";
+          chk.className = "task-check";
+          chk.setAttribute("aria-label", "Toggle complete");
+          chk.textContent = t.done ? "✓" : "";
+          chk.addEventListener("click", (e) => {
+            e.stopPropagation();
+            t.done = !t.done;
+            saveState();
+            renderTasks();
+          });
+
+          const body = document.createElement("div");
+          body.className = "t-body";
+          const title = document.createElement("div");
+          title.className = "t-title";
+          title.textContent = t.title;
+          const meta = document.createElement("div");
+          meta.className = "t-pomo";
+          meta.textContent = `${t.donePomos || 0} / ${t.est || 1} sessions`;
+          body.appendChild(title);
+          body.appendChild(meta);
+
+          const del = document.createElement("button");
+          del.type = "button";
+          del.className = "icon-btn";
+          del.style.width = "24px";
+          del.style.height = "24px";
+          del.title = "Delete task";
+          del.textContent = "×";
+          del.addEventListener("click", (e) => {
+            e.stopPropagation();
+            appState.tasks = appState.tasks.filter((x) => x.id !== t.id);
+            if (appState.activeTaskId === t.id) appState.activeTaskId = null;
+            saveState();
+            renderTasks();
+          });
+
+          row.addEventListener("click", () => {
+            appState.activeTaskId = appState.activeTaskId === t.id ? null : t.id;
+            saveState();
+            renderTasks();
+          });
+
+          row.appendChild(chk);
+          row.appendChild(body);
+          row.appendChild(del);
+          list.appendChild(row);
+        });
+
+        updateTimerUI();
+      }
+
+      // ---------- Config Sync ----------
+      function syncConfigUI() {
+        const c = appState.config;
+        $("cfgFocus").value = c.focusMin;
+        $("cfgFocusVal").textContent = `${c.focusMin} min`;
+        $("cfgShort").value = c.shortMin;
+        $("cfgShortVal").textContent = `${c.shortMin} min`;
+        $("cfgLong").value = c.longMin;
+        $("cfgLongVal").textContent = `${c.longMin} min`;
+        $("cfgRounds").value = c.rounds;
+        $("cfgRoundsVal").textContent = `${c.rounds}`;
+        $("cfgAutoStart").checked = c.autoStart;
+        $("cfgStrict").checked = c.strict;
+        $("cfgNotif").value = c.notif;
+        $("setSound").checked = c.sound;
+        $("setAlertVol").value = c.alertVol;
+        $("setAlertVolVal").textContent = `${c.alertVol}%`;
+        $("setBreakOverlay").checked = c.breakOverlay;
+        applyTheme(c.theme);
+        updateSoundIcon();
+        updateNoiseUI();
+      }
+
+      function updateSoundIcon() {
+        const on = appState.config.sound;
+        $("soundIcon").innerHTML = on
+          ? `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>`
+          : `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>`;
+      }
+
+      // ---------- Events ----------
+      function bindEvents() {
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+            document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${btn.dataset.tab}`));
+          });
+        });
+
+        document.querySelectorAll(".phase-pill").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (running && appState.config.strict) {
+              showToast("Strict Mode is active");
+              return;
+            }
+            running = false;
+            clearInterval(tickId);
+            endTimeMs = null;
+            setPhase(btn.dataset.phase, true);
+          });
+        });
+
+        $("btnPlayPause").addEventListener("click", togglePlayPause);
+        $("btnReset").addEventListener("click", () => resetTimer(false));
+        $("btnSkip").addEventListener("click", skipPhase);
+
+        $("btnSoundToggle").addEventListener("click", () => {
+          appState.config.sound = !appState.config.sound;
+          syncConfigUI();
+          saveState();
+          showToast(appState.config.sound ? "Alert sounds on" : "Alert sounds muted");
+        });
+
+        $("btnCompact").addEventListener("click", () => {
+          compact = !compact;
+          $("appRoot").classList.toggle("compact", compact);
+          $("btnCompact").classList.toggle("active", compact);
+          if (compact) {
+            document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === "timer"));
+            document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-timer"));
+          }
+        });
+
+        document.addEventListener("keydown", (e) => {
+          if (["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
+          if (e.code === "Space") { e.preventDefault(); togglePlayPause(); }
+          else if (e.key === "r" || e.key === "R") resetTimer(false);
+          else if (e.key === "s" || e.key === "S") skipPhase();
+        });
+
+        $("taskForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const title = $("taskInput").value.trim();
+          if (!title) return;
+          const est = Math.max(1, Math.min(20, parseInt($("taskEst").value, 10) || 1));
+          const newTask = { id: "t-" + Date.now(), title, est, donePomos: 0, done: false };
+          appState.tasks.unshift(newTask);
+          if (!appState.activeTaskId) appState.activeTaskId = newTask.id;
+          $("taskInput").value = "";
+          $("taskEst").value = "1";
+          saveState();
+          renderTasks();
+        });
+
+        $("btnToggleFilter").addEventListener("click", () => {
+          taskFilter = taskFilter === "all" ? "open" : taskFilter === "open" ? "done" : "all";
+          $("btnToggleFilter").textContent = taskFilter.charAt(0).toUpperCase() + taskFilter.slice(1);
+          renderTasks();
+        });
+
+        $("btnClearDone").addEventListener("click", () => {
+          appState.tasks = appState.tasks.filter((t) => !t.done);
+          if (appState.activeTaskId && !appState.tasks.some((t) => t.id === appState.activeTaskId)) {
+            appState.activeTaskId = null;
+          }
+          saveState();
+          renderTasks();
+        });
+
+        const bindDur = (id, key, phaseMatch) => {
+          $(id).addEventListener("input", () => {
+            const v = parseInt($(id).value, 10);
+            appState.config[key] = v;
+            $(`${id}Val`).textContent = `${v} min`;
+            if (!running && phase === phaseMatch) {
+              totalPhaseSec = v * 60;
+              remainingSec = totalPhaseSec;
+              updateTimerUI();
+            }
+            saveState();
+          });
+        };
+        bindDur("cfgFocus", "focusMin", "focus");
+        bindDur("cfgShort", "shortMin", "short");
+        bindDur("cfgLong", "longMin", "long");
+
+        $("cfgRounds").addEventListener("input", () => {
+          const v = parseInt($("cfgRounds").value, 10);
+          appState.config.rounds = v;
+          $("cfgRoundsVal").textContent = `${v}`;
+          if (sessionIndex > v) sessionIndex = v;
+          updateTimerUI();
+          saveState();
+        });
+
+        $("cfgAutoStart").addEventListener("change", () => {
+          appState.config.autoStart = $("cfgAutoStart").checked;
+          saveState();
+        });
+        $("cfgStrict").addEventListener("change", () => {
+          appState.config.strict = $("cfgStrict").checked;
+          updateTimerUI();
+          saveState();
+        });
+        $("cfgNotif").addEventListener("change", () => {
+          appState.config.notif = $("cfgNotif").value;
+          saveState();
+        });
+
+        $("themeSelect").addEventListener("change", () => {
+          appState.config.theme = $("themeSelect").value;
+          applyTheme(appState.config.theme);
+          saveState();
+        });
+        $("setSound").addEventListener("change", () => {
+          appState.config.sound = $("setSound").checked;
+          updateSoundIcon();
+          saveState();
+        });
+        $("setAlertVol").addEventListener("input", () => {
+          appState.config.alertVol = parseInt($("setAlertVol").value, 10);
+          $("setAlertVolVal").textContent = `${appState.config.alertVol}%`;
+          saveState();
+        });
+        $("setBreakOverlay").addEventListener("change", () => {
+          appState.config.breakOverlay = $("setBreakOverlay").checked;
+          saveState();
+        });
+
+        $("btnTestFocus").addEventListener("click", () => playEventSound("focus", true));
+        $("btnTestShort").addEventListener("click", () => playEventSound("short", true));
+        $("btnTestLong").addEventListener("click", () => playEventSound("long", true));
+
+        $("btnReqNotif").addEventListener("click", async () => {
+          if (!("Notification" in window)) {
+            showToast("Notifications not supported here");
+            return;
+          }
+          const perm = await Notification.requestPermission();
+          showToast(perm === "granted" ? "Desktop notifications enabled" : "Notifications blocked");
+        });
+
+        $("btnResetAll").addEventListener("click", () => {
+          appState.tasks = [];
+          appState.activeTaskId = null;
+          appState.completedToday = 0;
+          sessionIndex = 1;
+          saveState();
+          resetTimer(true);
+          renderTasks();
+          showToast("Cleared tasks and today's count");
+        });
+
+        $("btnCloseOverlay").addEventListener("click", () => $("breakOverlay").classList.remove("open"));
+        $("btnOverlaySkip").addEventListener("click", () => {
+          $("breakOverlay").classList.remove("open");
+          skipPhase();
+        });
+
+        // Ambient noise controls
+        document.querySelectorAll("#noisePills .noise-pill").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            appState.config.noiseType = btn.dataset.noise;
+            saveState();
+            updateNoiseUI();
+            reconcileNoiseState();
+            if (appState.config.noiseType !== "off" && appState.config.noiseSync && !(running && phase === "focus")) {
+              showToast(`${btn.textContent} noise armed — starts with Focus`);
+            }
+          });
+        });
+
+        $("noiseSyncTimer").addEventListener("change", () => {
+          appState.config.noiseSync = $("noiseSyncTimer").checked;
+          saveState();
+          reconcileNoiseState();
+        });
+
+        $("noiseVol").addEventListener("input", () => {
+          appState.config.noiseVol = parseInt($("noiseVol").value, 10);
+          $("noiseVolVal").textContent = `${appState.config.noiseVol}%`;
+          updateNoiseParams();
+          saveState();
+        });
+
+        $("noiseTone").addEventListener("input", () => {
+          appState.config.noiseTone = Math.round(noiseNormToHz(parseFloat($("noiseTone").value)));
+          $("noiseToneVal").textContent = formatToneHz(appState.config.noiseTone);
+          updateNoiseParams();
+          saveState();
+        });
+
+        $("btnInstallTop").addEventListener("click", handleInstallClick);
+        $("btnInstallSettings").addEventListener("click", handleInstallClick);
+        $("btnCloseInstall").addEventListener("click", () => $("installModal").classList.remove("open"));
+        $("btnGotItInstall").addEventListener("click", () => $("installModal").classList.remove("open"));
+        $("installModal").addEventListener("click", (e) => {
+          if (e.target.id === "installModal") $("installModal").classList.remove("open");
+        });
+      }
+
+      // ---------- Install as App (Android / PWA) ----------
+      let deferredInstallPrompt = null;
+
+      function isStandaloneMode() {
+        return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)
+          || window.navigator.standalone === true;
+      }
+
+      function attachInlineManifest() {
+        try {
+          const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#0f1012"/><circle cx="96" cy="96" r="56" fill="none" stroke="#e05252" stroke-width="10"/><circle cx="96" cy="96" r="10" fill="#e05252"/></svg>`;
+          const iconUrl = "data:image/svg+xml;base64," + btoa(iconSvg);
+          const manifest = {
+            name: "Pomodoro Timer",
+            short_name: "Pomodoro",
+            description: "Minimal focus timer with tasks, strict mode, and custom event chimes.",
+            start_url: ".",
+            display: "standalone",
+            background_color: "#0f1012",
+            theme_color: "#0f1012",
+            icons: [
+              { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" }
+            ]
+          };
+          const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+          const link = document.createElement("link");
+          link.rel = "manifest";
+          link.href = URL.createObjectURL(blob);
+          document.head.appendChild(link);
+        } catch {}
+      }
+
+      function updateInstallUI() {
+        if (isStandaloneMode()) {
+          const topBtn = $("btnInstallTop");
+          if (topBtn) topBtn.style.display = "none";
+          const row = $("rowInstallApp");
+          if (row) row.style.display = "none";
+          return;
+        }
+        const desc = $("installRowDesc");
+        if (desc) {
+          desc.textContent = deferredInstallPrompt
+            ? "Ready for one-tap install on this device"
+            : "Add to your Android home screen for full-screen use";
+        }
+      }
+
+      async function handleInstallClick() {
+        if (deferredInstallPrompt) {
+          try {
+            deferredInstallPrompt.prompt();
+            const choice = await deferredInstallPrompt.userChoice;
+            if (choice && choice.outcome === "accepted") {
+              showToast("Installing Pomodoro...");
+            }
+          } catch {}
+          deferredInstallPrompt = null;
+          updateInstallUI();
+          return;
+        }
+        $("installModal").classList.add("open");
+      }
+
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        updateInstallUI();
+      });
+
+      window.addEventListener("appinstalled", () => {
+        deferredInstallPrompt = null;
+        showToast("Pomodoro installed");
+        updateInstallUI();
+      });
+
+      // ---------- Init ----------
+      buildDialTicks();
+      loadState();
+      syncConfigUI();
+      setPhase("focus", true);
+      bindEvents();
+      renderTasks();
+      attachInlineManifest();
+      updateInstallUI();
+    })();
+  </script>
+</body>
 </html>
